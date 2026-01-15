@@ -125,17 +125,25 @@ def create_starlette_app(mcp_server: Server, *, debug: bool = False) -> Starlett
     )
 
 
-if __name__ == "__main__":
-    mcp_server = mcp._mcp_server  # noqa: WPS437
-
+def main():
+    """Main entry point for the MCP SSE server."""
     import argparse
-    
+
     parser = argparse.ArgumentParser(description='Run MCP SSE-based server')
     parser.add_argument('--host', default='0.0.0.0', help='Host to bind to')
     parser.add_argument('--port', type=int, default=8080, help='Port to listen on')
+    parser.add_argument('--transport', default='sse', choices=['sse', 'stdio'], help='Transport protocol (sse or stdio)')
     args = parser.parse_args()
 
-    # Bind SSE request handling to MCP server
-    starlette_app = create_starlette_app(mcp_server, debug=True)
+    if args.transport == 'sse':
+        # SSE mode
+        mcp_server = mcp._mcp_server  # noqa: WPS437
+        starlette_app = create_starlette_app(mcp_server, debug=True)
+        uvicorn.run(starlette_app, host=args.host, port=args.port)
+    else:
+        # stdio mode
+        mcp.run()
 
-    uvicorn.run(starlette_app, host=args.host, port=args.port)
+
+if __name__ == "__main__":
+    main()
